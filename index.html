@@ -823,7 +823,7 @@
                     <div class="text-center mt-5 pt-4 border-top">
                 <p class="text-muted">
                     <i class="fas fa-info-circle me-2"></i>
-                    Menampilkan 8 gunung untuk petualangan Anda
+                    Menampilkan <span id="shown-total">8</span> gunung untuk petualangan Anda
                 </p>
             </div>
             </div>
@@ -1270,6 +1270,8 @@ if(new URLSearchParams(location.search).has('tur')){
     });
     result.textContent=term?(count?count+' gunung ditemukan. ':'Gunung tidak ditemukan. '):'';
     if(term)result.append(reset);
+    const total=document.getElementById('shown-total');
+    if(total)total.textContent=String(count);
  }
  function submit(e){
     if(e)e.preventDefault();
