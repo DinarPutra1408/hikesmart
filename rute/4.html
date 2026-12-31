@@ -638,7 +638,7 @@
                 <li class="breadcrumb-item"><a href="../detail/4.html">Gunung Merbabu</a></li>
                 <li class="breadcrumb-item active">Rute</li>
             </ol>
-        </nav><aside class="bg-light text-center py-2 px-3 small">Data contoh untuk portofolio. Cek kondisi jalur, biaya, dan izin terbaru ke pengelola sebelum mendaki.</aside>
+        </nav>
     </div>
 </div>
 
@@ -1213,5 +1213,20 @@ document.addEventListener('DOMContentLoaded', function() {
     }, 5000);
 });
 </script>
-</body>
+<script>
+if(new URLSearchParams(location.search).has('tur')){
+  const dot=document.createElement('div');
+  dot.setAttribute('aria-hidden','true');
+  dot.style.cssText='position:fixed;z-index:2147483646;top:0;left:0;width:38px;height:38px;border-radius:50%;border:2px solid #936300;background:#ffe121a6;box-shadow:0 0 0 7px #ffde304d;pointer-events:none;transform:translate(-70px,-70px)';
+  document.body.append(dot);
+  const move=e=>{dot.style.transform='translate('+(e.clientX-19)+'px,'+(e.clientY-19)+'px)'};
+  document.addEventListener('pointermove',move,{passive:true});
+  document.addEventListener('pointerdown',e=>{move(e);dot.animate([{opacity:1},{opacity:.25},{opacity:1}],420)});
+  for(const link of document.querySelectorAll('a[href]')){
+    if(link.origin===location.origin && !link.getAttribute('href').startsWith('#')){
+      const next=new URL(link.href);next.searchParams.set('tur','1');link.href=next.href;
+    }
+  }
+}
+</script></body>
 </html>
