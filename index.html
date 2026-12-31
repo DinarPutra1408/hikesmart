@@ -1,0 +1,1271 @@
+<!DOCTYPE html>
+<html lang="id">
+<head><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="description" content="HikeSmart, portofolio Laravel untuk menjelajahi delapan gunung Indonesia, informasi pendakian dan peta basecamp.">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HikeSmart | Jelajahi Gunung Indonesia</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary-color: #059669;
+            --primary-dark: #047857;
+            --secondary-color: #10b981;
+            --accent-color: #34d399;
+            --text-primary: #1f2937;
+            --text-secondary: #6b7280;
+            --bg-light: #f8fafc;
+            --bg-white: #ffffff;
+            --border-color: #e5e7eb;
+            --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+            --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+            --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+            color: var(--text-primary);
+            line-height: 1.6;
+            padding-top: 80px;
+        }
+
+        /* Modern Navbar */
+        .navbar {
+            background: rgba(255, 255, 255, 0.95) !important;
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border-color);
+            box-shadow: var(--shadow-sm);
+            position: fixed;
+            top: 0;
+            width: 100%;
+            z-index: 1030;
+            height: 80px;
+            transition: all 0.3s ease;
+        }
+
+        .navbar-brand {
+            font-weight: 700;
+            font-size: 1.5rem;
+            color: var(--primary-color) !important;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .navbar-brand::before {
+            content: "🏔️";
+            font-size: 1.8rem;
+        }
+
+        .nav-link {
+            color: var(--text-primary) !important;
+            font-weight: 500;
+            padding: 0.75rem 1rem !important;
+            border-radius: 0.5rem;
+            transition: all 0.2s ease;
+            position: relative;
+        }
+
+        .nav-link:hover {
+            color: var(--primary-color) !important;
+            background: rgba(5, 150, 105, 0.1);
+        }
+
+        .dropdown-menu {
+            border: none;
+            box-shadow: var(--shadow-lg);
+            border-radius: 0.75rem;
+            padding: 0.5rem;
+            margin-top: 0.5rem;
+        }
+
+        .dropdown-item {
+            border-radius: 0.5rem;
+            padding: 0.75rem 1rem;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+
+        .dropdown-item:hover {
+            background: rgba(5, 150, 105, 0.1);
+            color: var(--primary-color);
+        }
+
+        .user-info-badge {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            border-radius: 2rem;
+            padding: 0.5rem 1rem;
+            color: white !important;
+            font-weight: 600;
+            box-shadow: var(--shadow-md);
+        }
+
+        /* Main Container */
+        main.container {
+            padding-top: 2rem;
+            max-width: 1200px;
+        }
+
+        /* Mountain Cards */
+        .mountain-card {
+            background: var(--bg-white);
+            border: none;
+            border-radius: 1rem;
+            overflow: hidden;
+            box-shadow: var(--shadow-md);
+            transition: all 0.3s ease;
+            height: 100%;
+        }
+
+        .mountain-card:hover {
+            transform: translateY(-8px);
+            box-shadow: var(--shadow-xl);
+        }
+
+        .mountain-image {
+            height: 240px;
+            object-fit: cover;
+            transition: transform 0.3s ease;
+        }
+
+        .mountain-card:hover .mountain-image {
+            transform: scale(1.05);
+        }
+
+        .difficulty-badge {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 2rem;
+            font-weight: 600;
+            font-size: 0.875rem;
+            backdrop-filter: blur(10px);
+        }
+
+        .card-body {
+            padding: 1.5rem;
+        }
+
+        .card-title {
+            font-weight: 700;
+            font-size: 1.25rem;
+            color: var(--text-primary);
+            margin-bottom: 0.75rem;
+        }
+
+        .card-text {
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+
+        .mountain-stats {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+
+        .mountain-stat {
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        /* Buttons */
+        .btn-success {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            border: none;
+            border-radius: 0.75rem;
+            padding: 0.75rem 1.5rem;
+            font-weight: 600;
+            transition: all 0.2s ease;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .btn-success:hover {
+            background: linear-gradient(135deg, var(--primary-dark), var(--primary-color));
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .btn-outline-secondary {
+            border: 2px solid var(--border-color);
+            color: var(--text-secondary);
+            border-radius: 0.5rem;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+
+        .btn-outline-secondary:hover {
+            background: var(--text-secondary);
+            border-color: var(--text-secondary);
+            color: white;
+        }
+
+        /* Search Section */
+        .search-section {
+            background: var(--bg-white);
+            border-radius: 1rem;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: var(--shadow-md);
+        }
+
+        .form-control {
+            border: 2px solid var(--border-color);
+            border-radius: 0.75rem;
+            padding: 0.75rem 1rem;
+            font-size: 1rem;
+            transition: all 0.2s ease;
+        }
+
+        .form-control:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.1);
+        }
+
+        .input-group .btn {
+            border-radius: 0 0.75rem 0.75rem 0;
+        }
+
+        /* Alerts */
+        .alert {
+            border: none;
+            border-radius: 0.75rem;
+            padding: 1rem 1.5rem;
+            font-weight: 500;
+        }
+
+        .alert-info {
+            background: rgba(59, 130, 246, 0.1);
+            color: #1e40af;
+        }
+
+        .alert-warning {
+            background: rgba(245, 158, 11, 0.1);
+            color: #92400e;
+        }
+
+        /* Page Title */
+        .page-title {
+            font-size: 2.5rem;
+            font-weight: 800;
+            text-align: center;
+            margin-bottom: 3rem;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        /* Map Styles */
+        #map {
+            height: 500px;
+            width: 100%;
+            border-radius: 1rem;
+            box-shadow: var(--shadow-lg);
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .page-title {
+                font-size: 2rem;
+            }
+            
+            .search-section {
+                padding: 1.5rem;
+            }
+            
+            .mountain-image {
+                height: 200px;
+            }
+            
+            .card-body {
+                padding: 1.25rem;
+            }
+        }
+
+        /* Loading Animation */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .mountain-card {
+            animation: fadeInUp 0.6s ease forwards;
+        }
+
+        .mountain-card:nth-child(2) { animation-delay: 0.1s; }
+        .mountain-card:nth-child(3) { animation-delay: 0.2s; }
+        .mountain-card:nth-child(4) { animation-delay: 0.3s; }
+    </style>
+    </head>
+<body>
+    <nav class="navbar navbar-expand-lg">
+        <div class="container">
+            <a class="navbar-brand" href="./">
+                Hike Smart
+            </a>
+            
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto"></ul>
+                
+                <ul class="navbar-nav">
+                                            <li class="nav-item"><span class="nav-link">Demo portofolio · data contoh</span></li>
+                                    </ul>
+            </div>
+        </div>
+    </nav><aside class="bg-light text-center py-2 px-3 small">Data contoh untuk portofolio. Cek kondisi jalur, biaya, dan izin terbaru ke pengelola sebelum mendaki.</aside>
+
+    <main class="container">
+        <!-- Hero Landing Section -->
+<div class="hero-section">
+    <div class="hero-overlay"></div>
+    <div class="hero-content">
+        <div class="full-width-container">
+            <div class="row align-items-center gy-4">
+                <div class="col-lg-6">
+                    <div class="hero-text">
+                        <h1 class="hero-title">Jelajahi gunung<br>Indonesia</h1>
+                        <p class="hero-description">
+                            Cari gunung tujuanmu, bandingkan tingkat kesulitan dan durasi pendakian, lalu siapkan perlengkapan yang kamu butuhkan.
+                        </p>
+                        <div class="hero-buttons">
+                            <a href="#mountains" class="btn btn-hero-primary">
+                                <i class="fas fa-mountain me-2"></i>Cari gunung
+                            </a>
+                            <a href="#popular-tours" class="btn btn-hero-secondary">
+                                <i class="fas fa-compass me-2"></i>Lihat pilihan
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="hero-stats">
+                        <div class="stat-item">
+                            <div class="stat-icon">
+                                <i class="fas fa-mountain"></i>
+                            </div>
+                            <div class="stat-content">
+                                <h3>8</h3>
+                                <p>Gunung Terdaftar</p>
+                            </div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-icon">
+                                <i class="fas fa-campground"></i>
+                            </div>
+                            <div class="stat-content">
+                                <h3>50</h3>
+                                <p>Jenis Perlengkapan</p>
+                            </div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-icon">
+                                <i class="fas fa-route"></i>
+                            </div>
+                            <div class="stat-content">
+                                <h3>5</h3>
+                                <p>Rute dan Segmen Pendakian</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="scroll-indicator">
+        <a href="#mountains" class="scroll-down">
+            <i class="fas fa-chevron-down"></i>
+        </a>
+    </div>
+</div>
+
+<!-- Popular Tours Section -->
+<section id="popular-tours" class="popular-tours-section">
+    <div class="full-width-container">
+        <div class="section-header text-center">
+            <h2 class="section-title">Gunung pilihan</h2>
+            <p class="section-subtitle">Lihat informasi tiap gunung sebelum menentukan tujuan.</p>
+        </div>
+        
+        <div class="row g-4">
+                        
+                            <div class="col-md-6 col-lg-3">
+                    <div class="tour-card">
+                        <div class="tour-image">
+                            <img src="images/arjuno.jpg" 
+                                 alt="Gunung Arjuno"
+                                 onerror="this.onerror=null;this.src='./images/merbabu.jpg'">
+                            <div class="tour-overlay">
+                                <a href="./detail/1.html" class="tour-link">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                            </div>
+                        </div>
+                        <div class="tour-content">
+                            <h4>3.339 mdpl</h4>
+                            <h5>Gunung Arjuno</h5>
+                            <p>2-3 hari</p>
+                        </div>
+                    </div>
+                </div>
+                            <div class="col-md-6 col-lg-3">
+                    <div class="tour-card">
+                        <div class="tour-image">
+                            <img src="images/butak.jpg" 
+                                 alt="Gunung Butak"
+                                 onerror="this.onerror=null;this.src='./images/merbabu.jpg'">
+                            <div class="tour-overlay">
+                                <a href="./detail/2.html" class="tour-link">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                            </div>
+                        </div>
+                        <div class="tour-content">
+                            <h4>2.868 mdpl</h4>
+                            <h5>Gunung Butak</h5>
+                            <p>1-2 hari</p>
+                        </div>
+                    </div>
+                </div>
+                            <div class="col-md-6 col-lg-3">
+                    <div class="tour-card">
+                        <div class="tour-image">
+                            <img src="images/rinjani.jpg" 
+                                 alt="Gunung Rinjani"
+                                 onerror="this.onerror=null;this.src='./images/merbabu.jpg'">
+                            <div class="tour-overlay">
+                                <a href="./detail/3.html" class="tour-link">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                            </div>
+                        </div>
+                        <div class="tour-content">
+                            <h4>3.726 mdpl</h4>
+                            <h5>Gunung Rinjani</h5>
+                            <p>3-4 hari</p>
+                        </div>
+                    </div>
+                </div>
+                            <div class="col-md-6 col-lg-3">
+                    <div class="tour-card">
+                        <div class="tour-image">
+                            <img src="images/merbabu.jpg" 
+                                 alt="Gunung Merbabu"
+                                 onerror="this.onerror=null;this.src='./images/merbabu.jpg'">
+                            <div class="tour-overlay">
+                                <a href="./detail/4.html" class="tour-link">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                            </div>
+                        </div>
+                        <div class="tour-content">
+                            <h4>3.145 mdpl</h4>
+                            <h5>Gunung Merbabu</h5>
+                            <p>2 hari</p>
+                        </div>
+                    </div>
+                </div>
+                    </div>
+    </div>
+</section>
+
+<!-- Mountains Section -->
+<section id="mountains" class="mountains-section">
+    <div class="container">
+        <div class="section-header text-center">
+            <h2 class="section-title">JELAJAHI GUNUNG INDONESIA</h2>
+            <p class="section-subtitle">Temukan gunung yang sesuai dengan level petualangan Anda</p>
+        </div>
+        
+        <!-- Modern Search Section -->
+        <div class="search-section">
+            <div class="row justify-content-center">
+                <div class="col-md-8">
+                    <form method="GET" action="./#mountains">
+                        <div class="input-group input-group-lg">
+                            <span class="input-group-text bg-white border-end-0">
+                                <i class="fas fa-search text-muted"></i>
+                            </span>
+                            <input type="text" 
+                                   class="form-control border-start-0 ps-0" 
+                                   name="search" 
+                                   placeholder="Cari nama gunung yang ingin kamu daki..." 
+                                   value="">
+                            <button class="btn btn-success px-4" type="submit">
+                                <i class="fas fa-search me-2"></i>Cari Gunung
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        
+        <!-- Mountain Grid -->
+        <div class="row g-4">
+                            <div class="col-md-6 col-lg-4">
+                    <div class="card mountain-card">
+                        <div class="position-relative overflow-hidden">
+                            <img src="images/arjuno.jpg" 
+                                 class="card-img-top mountain-image" 
+                                 alt="Gunung Arjuno"
+                                 onerror="this.onerror=null;this.src='./images/merbabu.jpg'">
+                            <div class="difficulty-badge">
+                                <i class="fas fa-mountain me-1"></i>Sedang
+                            </div>
+                        </div>
+                        <div class="card-body d-flex flex-column">
+                            <h5 class="card-title">Gunung Arjuno</h5>
+                            
+                            <div class="mountain-stats">
+                                <div class="mountain-stat">
+                                    <i class="fas fa-ruler-vertical text-primary"></i>
+                                    <span>3.339 mdpl</span>
+                                </div>
+                                <div class="mountain-stat">
+                                    <i class="fas fa-clock text-warning"></i>
+                                    <span>2-3 hari</span>
+                                </div>
+                            </div>
+                            
+                            <p class="card-text flex-grow-1 mb-4">
+                                Gunung berapi aktif di Jawa Timur dengan pemandangan matahari terbit yang spektakuler. Jalur pendakian melalui Tretes, L...
+                            </p>
+                            
+                            <a href="./detail/1.html" 
+                               class="btn btn-success mt-auto">
+                                <i class="fas fa-eye me-2"></i>Lihat Detail
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                            <div class="col-md-6 col-lg-4">
+                    <div class="card mountain-card">
+                        <div class="position-relative overflow-hidden">
+                            <img src="images/butak.jpg" 
+                                 class="card-img-top mountain-image" 
+                                 alt="Gunung Butak"
+                                 onerror="this.onerror=null;this.src='./images/merbabu.jpg'">
+                            <div class="difficulty-badge">
+                                <i class="fas fa-mountain me-1"></i>Sedang
+                            </div>
+                        </div>
+                        <div class="card-body d-flex flex-column">
+                            <h5 class="card-title">Gunung Butak</h5>
+                            
+                            <div class="mountain-stats">
+                                <div class="mountain-stat">
+                                    <i class="fas fa-ruler-vertical text-primary"></i>
+                                    <span>2.868 mdpl</span>
+                                </div>
+                                <div class="mountain-stat">
+                                    <i class="fas fa-clock text-warning"></i>
+                                    <span>1-2 hari</span>
+                                </div>
+                            </div>
+                            
+                            <p class="card-text flex-grow-1 mb-4">
+                                Gunung di perbatasan Malang dan Blitar dengan jalur pendakian yang menantang. Terkenal dengan hamparan bunga edelweis da...
+                            </p>
+                            
+                            <a href="./detail/2.html" 
+                               class="btn btn-success mt-auto">
+                                <i class="fas fa-eye me-2"></i>Lihat Detail
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                            <div class="col-md-6 col-lg-4">
+                    <div class="card mountain-card">
+                        <div class="position-relative overflow-hidden">
+                            <img src="images/rinjani.jpg" 
+                                 class="card-img-top mountain-image" 
+                                 alt="Gunung Rinjani"
+                                 onerror="this.onerror=null;this.src='./images/merbabu.jpg'">
+                            <div class="difficulty-badge">
+                                <i class="fas fa-mountain me-1"></i>Sulit
+                            </div>
+                        </div>
+                        <div class="card-body d-flex flex-column">
+                            <h5 class="card-title">Gunung Rinjani</h5>
+                            
+                            <div class="mountain-stats">
+                                <div class="mountain-stat">
+                                    <i class="fas fa-ruler-vertical text-primary"></i>
+                                    <span>3.726 mdpl</span>
+                                </div>
+                                <div class="mountain-stat">
+                                    <i class="fas fa-clock text-warning"></i>
+                                    <span>3-4 hari</span>
+                                </div>
+                            </div>
+                            
+                            <p class="card-text flex-grow-1 mb-4">
+                                Gunung berapi aktif di Lombok dengan Danau Segara Anak dan air panas alami. Jalur pendakian via Senaru atau Sembalun. Pe...
+                            </p>
+                            
+                            <a href="./detail/3.html" 
+                               class="btn btn-success mt-auto">
+                                <i class="fas fa-eye me-2"></i>Lihat Detail
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                            <div class="col-md-6 col-lg-4">
+                    <div class="card mountain-card">
+                        <div class="position-relative overflow-hidden">
+                            <img src="images/merbabu.jpg" 
+                                 class="card-img-top mountain-image" 
+                                 alt="Gunung Merbabu"
+                                 onerror="this.onerror=null;this.src='./images/merbabu.jpg'">
+                            <div class="difficulty-badge">
+                                <i class="fas fa-mountain me-1"></i>Sedang
+                            </div>
+                        </div>
+                        <div class="card-body d-flex flex-column">
+                            <h5 class="card-title">Gunung Merbabu</h5>
+                            
+                            <div class="mountain-stats">
+                                <div class="mountain-stat">
+                                    <i class="fas fa-ruler-vertical text-primary"></i>
+                                    <span>3.145 mdpl</span>
+                                </div>
+                                <div class="mountain-stat">
+                                    <i class="fas fa-clock text-warning"></i>
+                                    <span>2 hari</span>
+                                </div>
+                            </div>
+                            
+                            <p class="card-text flex-grow-1 mb-4">
+                                Gunung dengan padang savana yang luas dan pemandangan Gunung Merapi. Jalur pendakian via Selo, Wekas, atau Chuntel. Terk...
+                            </p>
+                            
+                            <a href="./detail/4.html" 
+                               class="btn btn-success mt-auto">
+                                <i class="fas fa-eye me-2"></i>Lihat Detail
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                            <div class="col-md-6 col-lg-4">
+                    <div class="card mountain-card">
+                        <div class="position-relative overflow-hidden">
+                            <img src="images/penanggungan.jpg" 
+                                 class="card-img-top mountain-image" 
+                                 alt="Gunung Penanggungan"
+                                 onerror="this.onerror=null;this.src='./images/merbabu.jpg'">
+                            <div class="difficulty-badge">
+                                <i class="fas fa-mountain me-1"></i>Mudah
+                            </div>
+                        </div>
+                        <div class="card-body d-flex flex-column">
+                            <h5 class="card-title">Gunung Penanggungan</h5>
+                            
+                            <div class="mountain-stats">
+                                <div class="mountain-stat">
+                                    <i class="fas fa-ruler-vertical text-primary"></i>
+                                    <span>1.653 mdpl</span>
+                                </div>
+                                <div class="mountain-stat">
+                                    <i class="fas fa-clock text-warning"></i>
+                                    <span>1 hari</span>
+                                </div>
+                            </div>
+                            
+                            <p class="card-text flex-grow-1 mb-4">
+                                Gunung bersejarah dengan banyak situs purbakala dan candi. Jalur pendakian via Tamiajeng atau Jolotundo. Terdapat lebih...
+                            </p>
+                            
+                            <a href="./detail/5.html" 
+                               class="btn btn-success mt-auto">
+                                <i class="fas fa-eye me-2"></i>Lihat Detail
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                            <div class="col-md-6 col-lg-4">
+                    <div class="card mountain-card">
+                        <div class="position-relative overflow-hidden">
+                            <img src="images/lawu.jpg" 
+                                 class="card-img-top mountain-image" 
+                                 alt="Gunung Lawu"
+                                 onerror="this.onerror=null;this.src='./images/merbabu.jpg'">
+                            <div class="difficulty-badge">
+                                <i class="fas fa-mountain me-1"></i>Sedang
+                            </div>
+                        </div>
+                        <div class="card-body d-flex flex-column">
+                            <h5 class="card-title">Gunung Lawu</h5>
+                            
+                            <div class="mountain-stats">
+                                <div class="mountain-stat">
+                                    <i class="fas fa-ruler-vertical text-primary"></i>
+                                    <span>3.265 mdpl</span>
+                                </div>
+                                <div class="mountain-stat">
+                                    <i class="fas fa-clock text-warning"></i>
+                                    <span>2 hari</span>
+                                </div>
+                            </div>
+                            
+                            <p class="card-text flex-grow-1 mb-4">
+                                Gunung dengan nilai sejarah tinggi, terdapat Candi Cetho dan situs bersejarah. Jalur via Cemoro Sewu atau Cemoro Kandang...
+                            </p>
+                            
+                            <a href="./detail/6.html" 
+                               class="btn btn-success mt-auto">
+                                <i class="fas fa-eye me-2"></i>Lihat Detail
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                            <div class="col-md-6 col-lg-4">
+                    <div class="card mountain-card">
+                        <div class="position-relative overflow-hidden">
+                            <img src="images/slamet.jpg" 
+                                 class="card-img-top mountain-image" 
+                                 alt="Gunung Slamet"
+                                 onerror="this.onerror=null;this.src='./images/merbabu.jpg'">
+                            <div class="difficulty-badge">
+                                <i class="fas fa-mountain me-1"></i>Sulit
+                            </div>
+                        </div>
+                        <div class="card-body d-flex flex-column">
+                            <h5 class="card-title">Gunung Slamet</h5>
+                            
+                            <div class="mountain-stats">
+                                <div class="mountain-stat">
+                                    <i class="fas fa-ruler-vertical text-primary"></i>
+                                    <span>3.428 mdpl</span>
+                                </div>
+                                <div class="mountain-stat">
+                                    <i class="fas fa-clock text-warning"></i>
+                                    <span>2-3 hari</span>
+                                </div>
+                            </div>
+                            
+                            <p class="card-text flex-grow-1 mb-4">
+                                Gunung tertinggi di Jawa Tengah dengan jalur pendakian yang menantang. Jalur via Bambangan, Baturaden, atau Dhipajaya. T...
+                            </p>
+                            
+                            <a href="./detail/7.html" 
+                               class="btn btn-success mt-auto">
+                                <i class="fas fa-eye me-2"></i>Lihat Detail
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                            <div class="col-md-6 col-lg-4">
+                    <div class="card mountain-card">
+                        <div class="position-relative overflow-hidden">
+                            <img src="images/gede.jpg" 
+                                 class="card-img-top mountain-image" 
+                                 alt="Gunung Gede"
+                                 onerror="this.onerror=null;this.src='./images/merbabu.jpg'">
+                            <div class="difficulty-badge">
+                                <i class="fas fa-mountain me-1"></i>Sedang
+                            </div>
+                        </div>
+                        <div class="card-body d-flex flex-column">
+                            <h5 class="card-title">Gunung Gede</h5>
+                            
+                            <div class="mountain-stats">
+                                <div class="mountain-stat">
+                                    <i class="fas fa-ruler-vertical text-primary"></i>
+                                    <span>2.958 mdpl</span>
+                                </div>
+                                <div class="mountain-stat">
+                                    <i class="fas fa-clock text-warning"></i>
+                                    <span>2 hari</span>
+                                </div>
+                            </div>
+                            
+                            <p class="card-text flex-grow-1 mb-4">
+                                Gunung di Jawa Barat dengan keanekaragaman flora fauna. Jalur via Cibodas dengan air terjun Cibeureum. Terdapat Alun-alu...
+                            </p>
+                            
+                            <a href="./detail/8.html" 
+                               class="btn btn-success mt-auto">
+                                <i class="fas fa-eye me-2"></i>Lihat Detail
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                    </div>
+
+                    <div class="text-center mt-5 pt-4 border-top">
+                <p class="text-muted">
+                    <i class="fas fa-info-circle me-2"></i>
+                    Menampilkan 8 gunung untuk petualangan Anda
+                </p>
+            </div>
+            </div>
+</section>
+
+<style>
+main.container { max-width: 100%; padding: 0; }
+#mountains, #popular-tours { scroll-margin-top: 76px; }
+/* Hero Section */
+.hero-section {
+    position: relative;
+    min-height: calc(100svh - 80px);
+    background: linear-gradient(135deg, rgba(0,0,0,0.7), rgba(5, 150, 105, 0.3)), 
+                url('./images/merbabu.jpg') center/cover;
+    display: flex;
+    align-items: center;
+    color: white;
+    padding: 3rem 0 5rem;
+    width: 100%;
+}
+
+.hero-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.4);
+}
+
+.hero-content {
+    width: 100%;
+    position: relative;
+    z-index: 2;
+}
+
+.hero-title {
+    font-size: clamp(2.7rem, 5.1vw, 4.5rem);
+    line-height: 1.04;
+    letter-spacing: -.035em;
+    font-weight: 800;
+    margin-bottom: 0.5rem;
+    color: var(--accent-color);
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+}
+
+.hero-subtitle {
+    font-size: 2.5rem;
+    font-weight: 600;
+    margin-bottom: 1.5rem;
+    color: white;
+}
+
+.hero-description {
+    font-size: 1.2rem;
+    line-height: 1.8;
+    margin-bottom: 2rem;
+    color: rgba(255,255,255,0.9);
+}
+
+.hero-buttons {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.btn-hero-primary {
+    background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+    border: none;
+    padding: 1rem 2rem;
+    font-weight: 600;
+    border-radius: 50px;
+    color: white;
+    text-decoration: none;
+    transition: all 0.3s ease;
+}
+
+.btn-hero-primary:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 30px rgba(5, 150, 105, 0.4);
+    color: white;
+}
+
+.btn-hero-secondary {
+    background: rgba(255,255,255,0.1);
+    border: 2px solid rgba(255,255,255,0.3);
+    padding: 1rem 2rem;
+    font-weight: 600;
+    border-radius: 50px;
+    color: white;
+    text-decoration: none;
+    backdrop-filter: blur(10px);
+    transition: all 0.3s ease;
+}
+
+.btn-hero-secondary:hover {
+    background: rgba(255,255,255,0.2);
+    border-color: rgba(255,255,255,0.5);
+    color: white;
+}
+
+.hero-stats {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.stat-item {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    background: rgba(255,255,255,0.1);
+    padding: 1.5rem;
+    border-radius: 1rem;
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.2);
+}
+
+.stat-icon {
+    width: 60px;
+    height: 60px;
+    background: var(--primary-color);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+}
+
+.stat-content h3 {
+    font-size: 2rem;
+    font-weight: 700;
+    margin: 0;
+    color: var(--accent-color);
+}
+
+.stat-content p {
+    margin: 0;
+    color: rgba(255,255,255,0.8);
+}
+
+.scroll-indicator {
+    position: absolute;
+    bottom: 2rem;
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+.scroll-down {
+    color: white;
+    font-size: 2rem;
+    animation: bounce 2s infinite;
+    text-decoration: none;
+}
+
+@keyframes bounce {
+    0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+    40% { transform: translateY(-10px); }
+    60% { transform: translateY(-5px); }
+}
+
+/* Popular Tours Section */
+.popular-tours-section {
+    padding: 5rem 0;
+    background: #fbfafa;
+    color: rgb(8, 8, 8);
+    width: 100%;
+}
+
+.section-header {
+    margin-bottom: 4rem;
+}
+
+.section-title {
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: var(--accent-color);
+    margin-bottom: 1rem;
+}
+
+.section-subtitle {
+    font-size: 1.2rem;
+    color: rgba(255,255,255,0.7);
+}
+
+.tour-card {
+    background: rgba(255,255,255,0.05);
+    border-radius: 1rem;
+    overflow: hidden;
+    transition: all 0.3s ease;
+    border: 1px solid rgba(255,255,255,0.1);
+}
+
+.tour-card:hover {
+    transform: translateY(-10px);
+    box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+}
+
+.tour-image {
+    position: relative;
+    height: 300px;
+    overflow: hidden;
+}
+
+.tour-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.3s ease;
+}
+
+.tour-card:hover .tour-image img {
+    transform: scale(1.1);
+}
+
+.tour-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0,0,0,0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.tour-card:hover .tour-overlay {
+    opacity: 1;
+}
+
+.tour-link {
+    width: 60px;
+    height: 60px;
+    background: var(--primary-color);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    text-decoration: none;
+    font-size: 1.5rem;
+}
+
+.tour-content {
+    padding: 1.5rem;
+    text-align: center;
+}
+
+.tour-content h4 {
+    font-size: 0.9rem;
+    color: var(--accent-color);
+    margin-bottom: 0.5rem;
+    font-weight: 600;
+}
+
+.tour-content h5 {
+    font-size: 1.2rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+}
+
+.tour-content p {
+    color: rgba(255,255,255,0.7);
+    margin: 0;
+}
+
+/* Discover Section */
+.discover-section {
+    padding: 5rem 0;
+    background: #0f0f0f;
+    color: white;
+    width: 100vw;
+    margin-left: calc(-50vw + 50%);
+}
+
+.discover-title {
+    font-size: 3rem;
+    font-weight: 700;
+    line-height: 1.2;
+    margin-bottom: 2rem;
+}
+
+.text-accent {
+    color: var(--accent-color);
+}
+
+.discover-description {
+    font-size: 1.1rem;
+    line-height: 1.8;
+    color: rgba(255,255,255,0.8);
+    margin-bottom: 2rem;
+}
+
+.btn-video {
+    background: transparent;
+    border: 2px solid var(--accent-color);
+    color: var(--accent-color);
+    padding: 1rem 2rem;
+    font-weight: 600;
+    border-radius: 50px;
+    transition: all 0.3s ease;
+}
+
+.btn-video:hover {
+    background: var(--accent-color);
+    color: #0f0f0f;
+}
+
+.discover-gallery {
+    position: relative;
+}
+
+.gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+    height: 400px;
+}
+
+.gallery-item {
+    position: relative;
+    border-radius: 0.5rem;
+    overflow: hidden;
+    cursor: pointer;
+}
+
+.gallery-item:nth-child(1) { grid-row: span 2; }
+.gallery-item:nth-child(4) { grid-row: span 2; }
+
+.gallery-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.3s ease;
+}
+
+.gallery-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0,0,0,0.6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.gallery-item:hover .gallery-overlay {
+    opacity: 1;
+}
+
+.gallery-item:hover img {
+    transform: scale(1.1);
+}
+
+.play-btn {
+    width: 50px;
+    height: 50px;
+    background: var(--primary-color);
+    border: none;
+    border-radius: 50%;
+    color: white;
+    font-size: 1.2rem;
+    cursor: pointer;
+}
+
+/* Mountains Section */
+.mountains-section {
+    padding: 5rem 0;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .hero-title {
+        font-size: 2.5rem;
+    }
+    
+    .hero-subtitle {
+        font-size: 1.8rem;
+    }
+    
+    .hero-stats {
+        margin-top: 3rem;
+    }
+    
+    .discover-title {
+        font-size: 2rem;
+    }
+    
+    .gallery-grid {
+        grid-template-columns: repeat(2, 1fr);
+        height: 300px;
+    }
+}
+
+.full-width-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 2rem;
+}
+</style>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.js"></script>
+    <script>
+(function(){
+ const field=document.querySelector('input[name=search]');
+ const form=field.form;
+ const cards=[...document.querySelectorAll('.mountain-card')];
+ const result=document.createElement('div');
+ result.setAttribute('role','status'); result.className='mt-3 text-center';
+ form.after(result);
+ const reset=document.createElement('button');reset.type='button';reset.className='btn btn-link text-success';reset.textContent='Tampilkan semua';
+ function show(){
+    const term=field.value.trim().toLocaleLowerCase('id');
+    let count=0;
+    cards.forEach(card=>{
+      const match=card.querySelector('.card-title').textContent.toLocaleLowerCase('id').includes(term);
+      card.parentElement.hidden=!match;
+      if(match)count++;
+    });
+    result.textContent=term?(count?count+' gunung ditemukan. ':'Gunung tidak ditemukan. '):'';
+    if(term)result.append(reset);
+ }
+ function submit(e){
+    if(e)e.preventDefault();
+    const url=new URL(location.href);
+    if(field.value.trim())url.searchParams.set('search',field.value.trim());else url.searchParams.delete('search');
+    url.hash='mountains';history.pushState(null,'',url);show();
+    document.querySelector('#mountains').scrollIntoView();
+ }
+ function load(){field.value=new URL(location.href).searchParams.get('search')||'';show()}
+ reset.addEventListener('click',()=>{field.value='';submit();field.focus()});
+ field.addEventListener('input',show);form.addEventListener('submit',submit);window.addEventListener('popstate',load);load();
+})();
+</script></body>
+</html>

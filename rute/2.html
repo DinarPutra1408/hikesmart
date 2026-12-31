@@ -1,0 +1,1217 @@
+<!DOCTYPE html>
+<html lang="id">
+<head><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="description" content="HikeSmart, portofolio Laravel untuk menjelajahi delapan gunung Indonesia, informasi pendakian dan peta basecamp.">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rute ke Gunung Butak</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary-color: #059669;
+            --primary-dark: #047857;
+            --secondary-color: #10b981;
+            --accent-color: #34d399;
+            --text-primary: #1f2937;
+            --text-secondary: #6b7280;
+            --bg-light: #f8fafc;
+            --bg-white: #ffffff;
+            --border-color: #e5e7eb;
+            --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+            --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+            --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+            color: var(--text-primary);
+            line-height: 1.6;
+            padding-top: 80px;
+        }
+
+        /* Modern Navbar */
+        .navbar {
+            background: rgba(255, 255, 255, 0.95) !important;
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border-color);
+            box-shadow: var(--shadow-sm);
+            position: fixed;
+            top: 0;
+            width: 100%;
+            z-index: 1030;
+            height: 80px;
+            transition: all 0.3s ease;
+        }
+
+        .navbar-brand {
+            font-weight: 700;
+            font-size: 1.5rem;
+            color: var(--primary-color) !important;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .navbar-brand::before {
+            content: "🏔️";
+            font-size: 1.8rem;
+        }
+
+        .nav-link {
+            color: var(--text-primary) !important;
+            font-weight: 500;
+            padding: 0.75rem 1rem !important;
+            border-radius: 0.5rem;
+            transition: all 0.2s ease;
+            position: relative;
+        }
+
+        .nav-link:hover {
+            color: var(--primary-color) !important;
+            background: rgba(5, 150, 105, 0.1);
+        }
+
+        .dropdown-menu {
+            border: none;
+            box-shadow: var(--shadow-lg);
+            border-radius: 0.75rem;
+            padding: 0.5rem;
+            margin-top: 0.5rem;
+        }
+
+        .dropdown-item {
+            border-radius: 0.5rem;
+            padding: 0.75rem 1rem;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+
+        .dropdown-item:hover {
+            background: rgba(5, 150, 105, 0.1);
+            color: var(--primary-color);
+        }
+
+        .user-info-badge {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            border-radius: 2rem;
+            padding: 0.5rem 1rem;
+            color: white !important;
+            font-weight: 600;
+            box-shadow: var(--shadow-md);
+        }
+
+        /* Main Container */
+        main.container {
+            padding-top: 2rem;
+            max-width: 1200px;
+        }
+
+        /* Mountain Cards */
+        .mountain-card {
+            background: var(--bg-white);
+            border: none;
+            border-radius: 1rem;
+            overflow: hidden;
+            box-shadow: var(--shadow-md);
+            transition: all 0.3s ease;
+            height: 100%;
+        }
+
+        .mountain-card:hover {
+            transform: translateY(-8px);
+            box-shadow: var(--shadow-xl);
+        }
+
+        .mountain-image {
+            height: 240px;
+            object-fit: cover;
+            transition: transform 0.3s ease;
+        }
+
+        .mountain-card:hover .mountain-image {
+            transform: scale(1.05);
+        }
+
+        .difficulty-badge {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 2rem;
+            font-weight: 600;
+            font-size: 0.875rem;
+            backdrop-filter: blur(10px);
+        }
+
+        .card-body {
+            padding: 1.5rem;
+        }
+
+        .card-title {
+            font-weight: 700;
+            font-size: 1.25rem;
+            color: var(--text-primary);
+            margin-bottom: 0.75rem;
+        }
+
+        .card-text {
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+
+        .mountain-stats {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+
+        .mountain-stat {
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        /* Buttons */
+        .btn-success {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            border: none;
+            border-radius: 0.75rem;
+            padding: 0.75rem 1.5rem;
+            font-weight: 600;
+            transition: all 0.2s ease;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .btn-success:hover {
+            background: linear-gradient(135deg, var(--primary-dark), var(--primary-color));
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .btn-outline-secondary {
+            border: 2px solid var(--border-color);
+            color: var(--text-secondary);
+            border-radius: 0.5rem;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+
+        .btn-outline-secondary:hover {
+            background: var(--text-secondary);
+            border-color: var(--text-secondary);
+            color: white;
+        }
+
+        /* Search Section */
+        .search-section {
+            background: var(--bg-white);
+            border-radius: 1rem;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: var(--shadow-md);
+        }
+
+        .form-control {
+            border: 2px solid var(--border-color);
+            border-radius: 0.75rem;
+            padding: 0.75rem 1rem;
+            font-size: 1rem;
+            transition: all 0.2s ease;
+        }
+
+        .form-control:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.1);
+        }
+
+        .input-group .btn {
+            border-radius: 0 0.75rem 0.75rem 0;
+        }
+
+        /* Alerts */
+        .alert {
+            border: none;
+            border-radius: 0.75rem;
+            padding: 1rem 1.5rem;
+            font-weight: 500;
+        }
+
+        .alert-info {
+            background: rgba(59, 130, 246, 0.1);
+            color: #1e40af;
+        }
+
+        .alert-warning {
+            background: rgba(245, 158, 11, 0.1);
+            color: #92400e;
+        }
+
+        /* Page Title */
+        .page-title {
+            font-size: 2.5rem;
+            font-weight: 800;
+            text-align: center;
+            margin-bottom: 3rem;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        /* Map Styles */
+        #map {
+            height: 500px;
+            width: 100%;
+            border-radius: 1rem;
+            box-shadow: var(--shadow-lg);
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .page-title {
+                font-size: 2rem;
+            }
+            
+            .search-section {
+                padding: 1.5rem;
+            }
+            
+            .mountain-image {
+                height: 200px;
+            }
+            
+            .card-body {
+                padding: 1.25rem;
+            }
+        }
+
+        /* Loading Animation */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .mountain-card {
+            animation: fadeInUp 0.6s ease forwards;
+        }
+
+        .mountain-card:nth-child(2) { animation-delay: 0.1s; }
+        .mountain-card:nth-child(3) { animation-delay: 0.2s; }
+        .mountain-card:nth-child(4) { animation-delay: 0.3s; }
+    </style>
+    <style>
+    #map {
+        height: 70vh;
+        width: 100%;
+        z-index: 1;
+        /* Disable scroll zoom by default */
+        touch-action: pan-y;
+    }
+    .route-panel {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        z-index: 1000;
+        background: white;
+        padding: 10px;
+        border-radius: 5px;
+        box-shadow: 0 0 10px rgba(0,0,0,0.2);
+        max-width: 300px;
+        max-height: 60vh; /* Reduced height to not cover navigation buttons */
+        overflow-y: auto;
+    }
+    .route-controls {
+        background: white;
+        padding: 15px;
+        border-top: 1px solid #dee2e6;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 15px;
+        flex-wrap: wrap;
+    }
+    .route-info-inline {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+    }
+    .info-item {
+        text-align: center;
+    }
+    .info-item h5 {
+        margin: 0;
+        color: #007bff;
+        font-weight: bold;
+    }
+    .info-item small {
+        color: #6c757d;
+        font-size: 12px;
+    }
+    .action-buttons {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        z-index: 1000;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+    .action-button {
+        background: white;
+        border: 2px solid #dee2e6;
+        border-radius: 8px;
+        width: 45px;
+        height: 45px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        cursor: pointer;
+        font-size: 18px;
+        color: #495057;
+        transition: all 0.2s ease;
+        position: relative;
+    }
+    .action-button:hover {
+        background: #f8f9fa;
+        border-color: #007bff;
+        color: #007bff;
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    }
+    .action-button.active {
+        background: #007bff;
+        color: white;
+        border-color: #007bff;
+    }
+    .action-button.location-button {
+        background: #28a745;
+        color: white;
+        border-color: #28a745;
+    }
+    .action-button.location-button:hover {
+        background: #218838;
+        border-color: #218838;
+        color: white;
+    }
+    .navigation-button {
+        background: #007bff;
+        color: white;
+        border: none;
+        padding: 12px 24px;
+        border-radius: 8px;
+        font-weight: 500;
+        transition: all 0.2s ease;
+        min-width: 150px;
+    }
+    .navigation-button:hover {
+        background: #0056b3;
+        transform: translateY(-1px);
+    }
+    .navigation-button.stop {
+        background: #dc3545;
+    }
+    .navigation-button.stop:hover {
+        background: #c82333;
+    }
+    .permission-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0,0,0,0.8);
+        z-index: 2000;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        padding: 20px;
+        text-align: center;
+    }
+    .permission-button {
+        background: #28a745;
+        color: white;
+        border: none;
+        padding: 15px 30px;
+        border-radius: 8px;
+        font-size: 18px;
+        margin-top: 20px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+    .permission-button:hover {
+        background: #218838;
+        transform: translateY(-1px);
+    }
+    .instruction-item {
+        padding: 8px 0;
+        border-bottom: 1px solid #eee;
+        cursor: pointer;
+        transition: background-color 0.2s ease;
+    }
+    .instruction-item:hover {
+        background-color: #f8f9fa;
+    }
+    .instruction-item.active {
+        background-color: #e3f2fd;
+        font-weight: bold;
+        border-left: 4px solid #007bff;
+        padding-left: 12px;
+    }
+    .distance-badge {
+        background: #007bff;
+        color: white;
+        padding: 3px 8px;
+        border-radius: 12px;
+        font-size: 11px;
+        margin-left: 8px;
+        font-weight: 500;
+    }
+    .leaflet-routing-container {
+        display: none;
+    }
+    
+    /* Tooltip styles */
+    .tooltip-custom {
+        position: absolute;
+        background: rgba(0,0,0,0.8);
+        color: white;
+        padding: 6px 10px;
+        border-radius: 4px;
+        font-size: 12px;
+        white-space: nowrap;
+        z-index: 1001;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.2s ease;
+        right: 55px;
+        top: 50%;
+        transform: translateY(-50%);
+    }
+    .tooltip-custom::after {
+        content: '';
+        position: absolute;
+        left: 100%;
+        top: 50%;
+        transform: translateY(-50%);
+        border: 5px solid transparent;
+        border-left-color: rgba(0,0,0,0.8);
+    }
+    .action-button:hover .tooltip-custom {
+        opacity: 1;
+    }
+    
+    /* Map scroll control overlay */
+    .map-scroll-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 999;
+        background: transparent;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+        pointer-events: none;
+    }
+    .map-scroll-overlay.show {
+        opacity: 1;
+        pointer-events: all;
+    }
+    .scroll-hint {
+        background: rgba(0,0,0,0.8);
+        color: white;
+        padding: 15px 20px;
+        border-radius: 8px;
+        text-align: center;
+        font-size: 14px;
+        max-width: 280px;
+    }
+    .scroll-hint button {
+        background: #007bff;
+        color: white;
+        border: none;
+        padding: 8px 16px;
+        border-radius: 5px;
+        margin: 5px;
+        cursor: pointer;
+        font-size: 12px;
+    }
+    .scroll-hint button:hover {
+        background: #0056b3;
+    }
+    
+    /* Location pulse animation */
+    .location-pulse {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(40, 167, 69, 0.2);
+        border-radius: 50%;
+        animation: pulse 1.5s infinite;
+        pointer-events: none;
+    }
+    
+    @keyframes pulse {
+        0% {
+            transform: scale(0.5);
+            opacity: 1;
+        }
+        100% {
+            transform: scale(2);
+            opacity: 0;
+        }
+    }
+    
+    @media (max-width: 768px) {
+        .route-controls {
+            flex-direction: column;
+            align-items: stretch;
+        }
+        .route-info-inline {
+            justify-content: center;
+        }
+        .navigation-button {
+            width: 100%;
+        }
+        #map {
+            height: 60vh;
+        }
+    }
+</style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg">
+        <div class="container">
+            <a class="navbar-brand" href="../">
+                Hike Smart
+            </a>
+            
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto"></ul>
+                
+                <ul class="navbar-nav">
+                                            <li class="nav-item"><span class="nav-link">Demo portofolio · data contoh</span></li>
+                                    </ul>
+            </div>
+        </div>
+    </nav><aside class="bg-light text-center py-2 px-3 small">Data contoh untuk portofolio. Cek kondisi jalur, biaya, dan izin terbaru ke pengelola sebelum mendaki.</aside>
+
+    <main class="container">
+        <div class="row">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="../">Beranda</a></li>
+                <li class="breadcrumb-item"><a href="../detail/2.html">Gunung Butak</a></li>
+                <li class="breadcrumb-item active">Rute</li>
+            </ol>
+        </nav><aside class="bg-light text-center py-2 px-3 small">Data contoh untuk portofolio. Cek kondisi jalur, biaya, dan izin terbaru ke pengelola sebelum mendaki.</aside>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="mb-0">🗺️ Rute Menuju Basecamp Gunung Butak</h4>
+            </div>
+            <div class="card-body p-0 position-relative">
+                <!-- Permission Overlay -->
+                <div id="permissionOverlay" class="permission-overlay">
+                    <h2>🗺️ Izinkan Akses Lokasi</h2>
+                    <p>Opsional. Navigasi mengirim koordinat ke layanan rute OSRM. Peta bisa dibuka tanpa lokasi pribadi.</p>
+                    <p>Ini akan membantu menunjukkan rute dari lokasi Anda saat ini ke basecamp Gunung Butak.</p>
+                    <button id="grantPermissionBtn" class="permission-button">
+                        📍 Izinkan Akses Lokasi
+                    </button>
+                    <button type="button" id="skipLocation" class="btn btn-light mt-3">Lihat peta tanpa lokasi saya</button>
+                </div>
+                
+                <!-- Route Information Panel -->
+                <div id="routePanel" class="route-panel d-none">
+                    <h5>📋 Petunjuk Arah</h5>
+                    <div id="routeInstructions"></div>
+                </div>
+                
+                <!-- Action Buttons -->
+                <div class="action-buttons">
+                    <button id="centerMapBtn" class="action-button location-button">
+                        🎯
+                        <div class="tooltip-custom">Kembali ke Lokasi Saya</div>
+                    </button>
+                    <button id="toggleInstructionsBtn" class="action-button">
+                        📋
+                        <div class="tooltip-custom">Tampilkan/Sembunyikan Petunjuk</div>
+                    </button>
+                    <button id="toggleScrollBtn" class="action-button">
+                        🔒
+                        <div id="scrollTooltip" class="tooltip-custom">Buka untuk aktifkan peta</div>
+                    </button>
+                </div>
+                
+                <!-- Map Scroll Control Overlay -->
+                <div id="mapScrollOverlay" class="map-scroll-overlay">
+                    <div class="scroll-hint">
+                        <div>🗺️ <strong>Kontrol Peta</strong></div>
+                        <p style="margin: 10px 0; font-size: 13px;">
+                            klik '🔓' untuk lihat peta
+                        </p>
+                        <button id="enableMapInteraction">🔓 Lihat Peta</button>
+                        <button id="scrollPage">Scroll Halaman</button>
+                    </div>
+                </div>
+                
+                <!-- Map Container -->
+                <div id="map"></div>
+                
+                <!-- Route Controls - Moved to bottom -->
+                <div id="routeControls" class="route-controls d-none">
+                    <div class="route-info-inline">
+                        <div class="info-item">
+                            <h5 id="remainingDistance">-- km</h5>
+                            <small>Jarak Tersisa</small>
+                        </div>
+                        <div class="info-item">
+                            <h5 id="remainingTime">-- min</h5>
+                            <small>Waktu Tersisa</small>
+                        </div>
+                    </div>
+                    <button id="startNavigationBtn" class="btn navigation-button">
+                        🧭 Mulai Navigasi
+                    </button>
+                </div>
+            </div>
+            
+            <div class="card-footer">
+                <div class="alert alert-warning mb-0">
+                    <strong>⚠️ Catatan Penting:</strong>
+                    <ul class="mb-0 mt-2">
+                        <li>Pastikan kendaraan dalam kondisi baik sebelum berangkat</li>
+                        <li>Bawa bahan bakar yang cukup</li>
+                        <li>Perhatikan kondisi cuaca dan jalan</li>
+                        <li>Ikuti rambu-rambu lalu lintas</li>
+                        <li><strong>💡 Tips:</strong> Klik tombol 🔓 untuk mengunci/ klik 🔒 untuk mmengakses peta</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.js"></script>
+    <script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Map variables
+    let map, userMarker, basecampMarker, routeControl;
+    let userLat, userLng;
+    let watchId = null;
+    let isNavigating = false;
+    let currentRoute = null;
+    let currentInstructionIndex = 0;
+    let mapScrollEnabled = false;
+    let scrollTimeout;
+    let locationFound = false;
+    
+    // DOM elements
+    const permissionOverlay = document.getElementById('permissionOverlay');
+    const grantPermissionBtn = document.getElementById('grantPermissionBtn');
+    const routePanel = document.getElementById('routePanel');
+    const routeInstructions = document.getElementById('routeInstructions');
+    const routeControls = document.getElementById('routeControls');
+    const remainingDistance = document.getElementById('remainingDistance');
+    const remainingTime = document.getElementById('remainingTime');
+    const startNavigationBtn = document.getElementById('startNavigationBtn');
+    const centerMapBtn = document.getElementById('centerMapBtn');
+    const toggleInstructionsBtn = document.getElementById('toggleInstructionsBtn');
+    const toggleScrollBtn = document.getElementById('toggleScrollBtn');
+    const scrollTooltip = document.getElementById('scrollTooltip');
+    const mapScrollOverlay = document.getElementById('mapScrollOverlay');
+    const enableMapInteractionBtn = document.getElementById('enableMapInteraction');
+    const scrollPageBtn = document.getElementById('scrollPage');
+    const mapContainer = document.getElementById('map');
+    
+    // Basecamp coordinates
+    const basecampLat = -7.9231;
+    const basecampLng = 112.4456;
+    
+    // Initialize map centered on basecamp
+    map = L.map('map', {
+        scrollWheelZoom: false, // Disable scroll zoom by default
+        doubleClickZoom: true,
+        touchZoom: true,
+        boxZoom: true,
+        keyboard: true
+    }).setView([basecampLat, basecampLng], 10);
+    
+    // Add tile layer
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap contributors'
+    }).addTo(map);
+    
+    // Add basecamp marker
+    basecampMarker = L.marker([basecampLat, basecampLng])
+        .addTo(map)
+        .bindPopup('<strong>🏔️ Basecamp Gunung Butak</strong><br>Titik awal pendakian')
+        .openPopup();
+    
+    // Event listeners
+    document.getElementById('skipLocation').addEventListener('click', () => {
+        permissionOverlay.classList.add('d-none');
+        map.invalidateSize();
+    });
+    grantPermissionBtn.addEventListener('click', requestLocationPermission);
+    startNavigationBtn.addEventListener('click', startNavigation);
+    centerMapBtn.addEventListener('click', centerMapOnUser);
+    toggleInstructionsBtn.addEventListener('click', toggleInstructions);
+    toggleScrollBtn.addEventListener('click', toggleMapScroll);
+    enableMapInteractionBtn.addEventListener('click', enableMapInteraction);
+    scrollPageBtn.addEventListener('click', scrollPage);
+    
+    // Update scroll tooltip text
+    updateScrollTooltip();
+    
+    // Map scroll control
+    mapContainer.addEventListener('wheel', handleMapScroll, { passive: false });
+    mapContainer.addEventListener('touchstart', handleTouchStart, { passive: false });
+    mapContainer.addEventListener('touchmove', handleTouchMove, { passive: false });
+    
+    let touchStartY = 0;
+    let touchStartX = 0;
+    let touchCount = 0;
+    
+    function handleTouchStart(e) {
+        touchCount = e.touches.length;
+        if (touchCount === 1) {
+            touchStartY = e.touches[0].clientY;
+            touchStartX = e.touches[0].clientX;
+        }
+    }
+    
+    function handleTouchMove(e) {
+        if (!mapScrollEnabled && touchCount === 2) {
+            // Show overlay for 2-finger gesture
+            showScrollOverlay();
+            e.preventDefault();
+            return false;
+        }
+        
+        if (!mapScrollEnabled && touchCount === 1) {
+            const touchY = e.touches[0].clientY;
+            const touchX = e.touches[0].clientX;
+            const deltaY = touchStartY - touchY;
+            const deltaX = touchStartX - touchX;
+            
+            // If it's more of a vertical scroll than horizontal
+            if (Math.abs(deltaY) > Math.abs(deltaX) && Math.abs(deltaY) > 10) {
+                // Allow page scroll
+                return true;
+            }
+        }
+    }
+    
+    function handleMapScroll(e) {
+        if (!mapScrollEnabled) {
+            e.preventDefault();
+            showScrollOverlay();
+            return false;
+        }
+    }
+    
+    function showScrollOverlay() {
+        mapScrollOverlay.classList.add('show');
+        
+        // Auto hide after 3 seconds
+        clearTimeout(scrollTimeout);
+        scrollTimeout = setTimeout(() => {
+            mapScrollOverlay.classList.remove('show');
+        }, 3000);
+    }
+    
+    function enableMapInteraction() {
+        mapScrollEnabled = true;
+        map.scrollWheelZoom.enable();
+        mapScrollOverlay.classList.remove('show');
+        toggleScrollBtn.innerHTML = '🔓';
+        updateScrollTooltip();
+        
+        // Auto disable after 10 seconds of inactivity
+        setTimeout(() => {
+            if (mapScrollEnabled) {
+                disableMapInteraction();
+            }
+        }, 10000);
+    }
+    
+    function disableMapInteraction() {
+        mapScrollEnabled = false;
+        map.scrollWheelZoom.disable();
+        toggleScrollBtn.innerHTML = '🔒';
+        updateScrollTooltip();
+    }
+    
+    function updateScrollTooltip() {
+        if (mapScrollEnabled) {
+            scrollTooltip.textContent = 'Kunci untuk scroll halaman';
+        } else {
+            scrollTooltip.textContent = 'Buka untuk aktifkan peta';
+        }
+    }
+    
+    function scrollPage() {
+        mapScrollOverlay.classList.remove('show');
+        // Scroll down by viewport height
+        window.scrollBy({
+            top: window.innerHeight * 0.8,
+            behavior: 'smooth'
+        });
+    }
+    
+    function toggleMapScroll() {
+        if (mapScrollEnabled) {
+            disableMapInteraction();
+        } else {
+            enableMapInteraction();
+        }
+    }
+    
+    // Request location permission
+    function requestLocationPermission() {
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(
+                function(position) {
+                    permissionOverlay.classList.add('d-none');
+                    userLat = position.coords.latitude;
+                    userLng = position.coords.longitude;
+                    locationFound = true;
+                    initUserMarker();
+                    createRoute();
+                    routeControls.classList.remove('d-none');
+                },
+                function(error) {
+                    alert('❌ Error mendapatkan lokasi: ' + error.message);
+                },
+                { enableHighAccuracy: true }
+            );
+        } else {
+            alert('❌ Geolocation tidak didukung oleh browser ini.');
+        }
+    }
+    
+    // Initialize user marker
+    function initUserMarker() {
+        // Create user marker with pulse effect
+        const userIcon = L.divIcon({
+            html: `
+                <div style="position: relative; width: 20px; height: 20px;">
+                    <div class="location-pulse"></div>
+                    <div style="position: absolute; top: 0; left: 0; width: 20px; height: 20px; background-color: #007bff; border: 3px solid white; border-radius: 50%; box-shadow: 0 0 10px rgba(0,123,255,0.5);"></div>
+                </div>
+            `,
+            className: 'user-marker',
+            iconSize: [20, 20],
+            iconAnchor: [10, 10]
+        });
+        
+        userMarker = L.marker([userLat, userLng], { icon: userIcon })
+            .addTo(map)
+            .bindPopup('📍 Lokasi Anda');
+        
+        const group = new L.featureGroup([userMarker, basecampMarker]);
+        map.fitBounds(group.getBounds().pad(0.3));
+    }
+    
+    // Create route
+    function createRoute() {
+        if (routeControl) {
+            map.removeControl(routeControl);
+        }
+        
+        routeControl = L.Routing.control({
+            waypoints: [
+                L.latLng(userLat, userLng),
+                L.latLng(basecampLat, basecampLng)
+            ],
+            routeWhileDragging: false,
+            addWaypoints: false,
+            createMarker: function() { return null; },
+            lineOptions: {
+                styles: [{ color: '#28a745', weight: 6, opacity: 0.8 }]
+            },
+            show: false
+        }).addTo(map);
+        
+        routeControl.on('routesfound', function(e) {
+            const routes = e.routes;
+            currentRoute = routes[0];
+            updateRouteInfo(currentRoute);
+            generateRouteInstructions(currentRoute);
+        });
+    }
+    
+    // Update route information
+    function updateRouteInfo(route) {
+        const distance = (route.summary.totalDistance / 1000).toFixed(1);
+        const time = Math.round(route.summary.totalTime / 60);
+        
+        remainingDistance.textContent = distance + ' km';
+        remainingTime.textContent = time + ' min';
+    }
+    
+    // Generate route instructions
+    function generateRouteInstructions(route) {
+        routeInstructions.innerHTML = '';
+        
+        route.instructions.forEach((instruction, index) => {
+            const distance = instruction.distance ? (instruction.distance < 1000 ? 
+                instruction.distance.toFixed(0) + ' m' : 
+                (instruction.distance / 1000).toFixed(1) + ' km') : '';
+            
+            const div = document.createElement('div');
+            div.className = 'instruction-item';
+            div.dataset.index = index;
+            div.innerHTML = `
+                ${instruction.text}
+                ${distance ? `<span class="distance-badge">${distance}</span>` : ''}
+            `;
+            
+            div.addEventListener('click', function() {
+                const latLng = instruction.latLng;
+                enableMapInteraction(); // Auto enable map interaction
+                map.setView(latLng, 16);
+            });
+            
+            routeInstructions.appendChild(div);
+        });
+    }
+    
+    // Start real-time navigation
+    function startNavigation() {
+        if (isNavigating) {
+            stopNavigation();
+            startNavigationBtn.innerHTML = '🧭 Mulai Navigasi';
+            startNavigationBtn.classList.remove('stop');
+            return;
+        }
+        
+        isNavigating = true;
+        startNavigationBtn.innerHTML = '⏹️ Berhenti Navigasi';
+        startNavigationBtn.classList.add('stop');
+        
+        // Auto enable map interaction during navigation
+        enableMapInteraction();
+        
+        watchId = navigator.geolocation.watchPosition(
+            function(position) {
+                userLat = position.coords.latitude;
+                userLng = position.coords.longitude;
+                locationFound = true;
+                
+                if (userMarker) {
+                    userMarker.setLatLng([userLat, userLng]);
+                } else {
+                    initUserMarker();
+                }
+                
+                updateNavigationRoute();
+                map.setView([userLat, userLng], map.getZoom() || 15);
+                
+                const distance = calculateDistance(
+                    userLat, userLng, 
+                    basecampLat, basecampLng
+                );
+                
+                if (distance < 0.1) {
+                    alert('🎉 Anda telah sampai di basecamp Gunung Butak!');
+                    stopNavigation();
+                }
+            },
+            function(error) {
+                alert('❌ Error saat navigasi: ' + error.message);
+                stopNavigation();
+            },
+            { enableHighAccuracy: true, maximumAge: 0, timeout: 5000 }
+        );
+    }
+    
+    // Stop navigation
+    function stopNavigation() {
+        if (watchId !== null) {
+            navigator.geolocation.clearWatch(watchId);
+            watchId = null;
+        }
+        
+        isNavigating = false;
+        startNavigationBtn.innerHTML = '🧭 Mulai Navigasi';
+        startNavigationBtn.classList.remove('stop');
+        
+        // Disable map interaction when navigation stops
+        disableMapInteraction();
+    }
+    
+    // Update navigation route
+    function updateNavigationRoute() {
+        if (!isNavigating || !routeControl) return;
+        
+        routeControl.setWaypoints([
+            L.latLng(userLat, userLng),
+            L.latLng(basecampLat, basecampLng)
+        ]);
+    }
+    
+    // Center map on user
+    function centerMapOnUser() {
+        if (!locationFound) {
+            // If location not found yet, request it
+            if (navigator.geolocation) {
+                centerMapBtn.classList.add('active');
+                navigator.geolocation.getCurrentPosition(
+                    function(position) {
+                        userLat = position.coords.latitude;
+                        userLng = position.coords.longitude;
+                        locationFound = true;
+                        
+                        if (!userMarker) {
+                            initUserMarker();
+                        } else {
+                            userMarker.setLatLng([userLat, userLng]);
+                        }
+                        
+                        enableMapInteraction();
+                        map.setView([userLat, userLng], 15);
+                        
+                        if (!routeControl) {
+                            createRoute();
+                            routeControls.classList.remove('d-none');
+                        } else {
+                            updateNavigationRoute();
+                        }
+                        
+                        setTimeout(() => centerMapBtn.classList.remove('active'), 300);
+                    },
+                    function(error) {
+                        alert('❌ Error mendapatkan lokasi: ' + error.message);
+                        centerMapBtn.classList.remove('active');
+                    },
+                    { enableHighAccuracy: true }
+                );
+            } else {
+                alert('❌ Geolocation tidak didukung oleh browser ini.');
+            }
+        } else if (userMarker) {
+            enableMapInteraction(); // Auto enable map interaction
+            map.setView(userMarker.getLatLng(), 15);
+            centerMapBtn.classList.add('active');
+            setTimeout(() => centerMapBtn.classList.remove('active'), 300);
+        }
+    }
+    
+    // Toggle instructions panel
+    function toggleInstructions() {
+        if (routePanel.classList.contains('d-none')) {
+            routePanel.classList.remove('d-none');
+            toggleInstructionsBtn.classList.add('active');
+        } else {
+            routePanel.classList.add('d-none');
+            toggleInstructionsBtn.classList.remove('active');
+        }
+    }
+    
+    // Calculate distance between two points in km
+    function calculateDistance(lat1, lon1, lat2, lon2) {
+        const R = 6371;
+        const dLat = deg2rad(lat2 - lat1);
+        const dLon = deg2rad(lon2 - lon1);
+        const a = 
+            Math.sin(dLat/2) * Math.sin(dLat/2) +
+            Math.cos(deg2rad(lat1)) * Math.cos(deg2rad(lat2)) * 
+            Math.sin(dLon/2) * Math.sin(dLon/2); 
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a)); 
+        const distance = R * c;
+        return distance;
+    }
+    
+    function deg2rad(deg) {
+        return deg * (Math.PI/180);
+    }
+    
+    // Update current instruction based on user position
+    function updateCurrentInstruction() {
+        if (!isNavigating || !currentRoute) return;
+        
+        let minDistance = Infinity;
+        let closestIndex = 0;
+        
+        currentRoute.instructions.forEach((instruction, index) => {
+            if (instruction.latLng) {
+                const distance = calculateDistance(
+                    userLat, userLng,
+                    instruction.latLng.lat, instruction.latLng.lng
+                );
+                
+                if (distance < minDistance) {
+                    minDistance = distance;
+                    closestIndex = index;
+                }
+            }
+        });
+        
+        if (closestIndex !== currentInstructionIndex) {
+            currentInstructionIndex = closestIndex;
+            
+            const instructionItems = document.querySelectorAll('.instruction-item');
+            instructionItems.forEach(item => item.classList.remove('active'));
+            
+            const activeItem = document.querySelector(`.instruction-item[data-index="${currentInstructionIndex}"]`);
+            if (activeItem) {
+                activeItem.classList.add('active');
+                activeItem.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        }
+    }
+    
+    // Update navigation info every 5 seconds
+    setInterval(function() {
+        if (isNavigating) {
+            updateCurrentInstruction();
+        }
+    }, 5000);
+});
+</script>
+</body>
+</html>
